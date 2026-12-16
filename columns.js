@@ -102,13 +102,15 @@ export function groupOf(blockId) {
 
 // ---------- janela ----------
 const css = `
+/* nas colunas 2, 3 e 4 os números de VCA ficam na frente do nome, dentro da coluna (senão invadem a coluna ao lado) */
+[data-simul-row]>div:not(:first-child) [data-block]>span[class~="absolute"][class~="right-full"]{position:static;transform:none;translate:none;display:inline-flex;flex-wrap:wrap;white-space:normal;vertical-align:middle;margin:0 .375rem 0 0}
 .tsc-veil{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:2147483000;font:14px -apple-system,system-ui,sans-serif}
 .tsc-box{background:#fff;color:#171717;border-radius:14px;width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .tsc-head{padding:16px 18px 8px;border-bottom:1px solid #e5e5e5}
 .tsc-head h2{margin:0 0 6px;font-size:17px}
 .tsc-head p{margin:0;color:#525252;font-size:12.5px;line-height:1.4}
 .tsc-cfg{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
-.tsc-cfg input{border:1px solid #d4d4d4;border-radius:6px;padding:5px 7px;font:inherit;min-width:0;flex:1 1 140px}
+.tsc-cfg input{border:1px solid #d4d4d4;border-radius:6px;padding:5px 7px;font:inherit;min-width:0;flex:1 1 120px}
 .tsc-seg{display:inline-flex;border:1px solid #d4d4d4;border-radius:7px;overflow:hidden}
 .tsc-seg button{border:0;background:#fff;padding:5px 11px;font:inherit;cursor:pointer;color:#171717}
 .tsc-seg button.on{background:#0284c7;color:#fff}
@@ -121,14 +123,14 @@ const css = `
 .tsc-row .end{border:1px dashed #a3a3a3;background:none;border-radius:6px;font:12px inherit;padding:3px 7px;cursor:pointer;color:#525252}
 .tsc-row .end.on{border-style:solid;border-color:#b91c1c;color:#b91c1c}
 .tsc-row .cols button{min-width:34px;padding:5px 0}
-.tsc-c0{background:#e0f2fe!important}.tsc-c1{background:#fef3c7!important}.tsc-c2{background:#dcfce7!important}
+.tsc-c0{background:#e0f2fe!important}.tsc-c1{background:#fef3c7!important}.tsc-c2{background:#dcfce7!important}.tsc-c3{background:#fce7f3!important}
 .tsc-foot{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid #e5e5e5;flex-wrap:wrap}
 .tsc-foot button{border:1px solid #d4d4d4;background:#fff;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;color:#171717}
 .tsc-foot button.main{background:#0284c7;border-color:#0284c7;color:#fff}
 .tsc-foot button.red{color:#b91c1c;margin-right:auto}
 .dark .tsc-box{background:#262626;color:#f5f5f5}.dark .tsc-row:nth-child(odd){background:#2e2e2e}
 .dark .tsc-seg button,.dark .tsc-foot button,.dark .tsc-cfg input{background:#333;color:#f5f5f5;border-color:#525252}
-.dark .tsc-c0{background:#0c4a6e!important}.dark .tsc-c1{background:#713f12!important}.dark .tsc-c2{background:#14532d!important}
+.dark .tsc-c0{background:#0c4a6e!important}.dark .tsc-c1{background:#713f12!important}.dark .tsc-c2{background:#14532d!important}.dark .tsc-c3{background:#831843!important}
 `;
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -163,7 +165,7 @@ export function openColumns(blockId, selection = []) {
   const listEnd = Math.min(scene.blocks.length - 1, Math.max(end, start + 40));
   const rows = scene.blocks.slice(start, listEnd + 1);
 
-  let ncols = group ? Math.max(2, Math.min(3, group.columns.length)) : 2;
+  let ncols = group ? Math.max(2, Math.min(4, group.columns.length)) : 2;
   let last = end - start;
   const assign = {};
   // Coluna inicial: a do trecho existente; senão, cada nome (personagem) novo vai para a próxima coluna.
@@ -177,21 +179,21 @@ export function openColumns(blockId, selection = []) {
     }
     assign[b.id] = cur;
   });
-  const labels = [0, 1, 2].map((c) => group?.columns?.[c]?.label
+  const labels = [0, 1, 2, 3].map((c) => group?.columns?.[c]?.label
     ?? textOf(rows.find((b, i) => i <= last && assign[b.id] === c && typeOf(b) === 'character_cue') || { segments: [] })
     ?? '');
 
   const veil = el('div', { class: 'tsc-veil', role: 'dialog' });
   const box = el('div', { class: 'tsc-box' });
   const list = el('div', { class: 'tsc-list' });
-  const labelInputs = [0, 1, 2].map((c) => el('input', { placeholder: T(`Título da coluna ${c + 1}`, `Column ${c + 1} title`), value: labels[c] || '' }));
+  const labelInputs = [0, 1, 2, 3].map((c) => el('input', { placeholder: T(`Título da coluna ${c + 1}`, `Column ${c + 1} title`), value: labels[c] || '' }));
   const seg = el('div', { class: 'tsc-seg' });
   const close = () => { veil.remove(); document.removeEventListener('keydown', onKey, true); };
   const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   document.addEventListener('keydown', onKey, true);
 
   const render = () => {
-    seg.replaceChildren(...[2, 3].map((n) => el('button', { class: ncols === n ? 'on' : '', onclick: () => { ncols = n; for (const k in assign) if (assign[k] >= n) assign[k] = n - 1; render(); } }, T(`${n} colunas`, `${n} columns`))));
+    seg.replaceChildren(...[2, 3, 4].map((n) => el('button', { class: ncols === n ? 'on' : '', onclick: () => { ncols = n; for (const k in assign) if (assign[k] >= n) assign[k] = n - 1; render(); } }, T(`${n} colunas`, `${n} columns`))));
     labelInputs.forEach((inp, c) => { inp.style.display = c < ncols ? '' : 'none'; });
     list.replaceChildren(...rows.map((b, i) => {
       const inside = i <= last;
@@ -209,8 +211,8 @@ export function openColumns(blockId, selection = []) {
 
   const head = el('div', { class: 'tsc-head' }, [
     el('h2', {}, editing ? T('Editar colunas', 'Edit columns') : T('Pôr em colunas', 'Put in columns')),
-    el('p', {}, T('Toque em 1, 2 ou 3 para escolher a coluna de cada caixa. Use “fim aqui” na última caixa do trecho. As caixas de cada coluna ficam na ordem em que estão, começando no topo, lado a lado.',
-      'Tap 1, 2 or 3 to choose each box’s column. Use “end here” on the last box. Each column keeps its boxes in order, starting at the top, side by side.')),
+    el('p', {}, T('Toque em 1, 2, 3 ou 4 para escolher a coluna de cada caixa. Use “fim aqui” na última caixa do trecho. As caixas de cada coluna ficam na ordem em que estão, começando no topo, lado a lado.',
+      'Tap 1, 2, 3 or 4 to choose each box’s column. Use “end here” on the last box. Each column keeps its boxes in order, starting at the top, side by side.')),
     el('div', { class: 'tsc-cfg' }, [seg, ...labelInputs]),
   ]);
   const foot = el('div', { class: 'tsc-foot' });

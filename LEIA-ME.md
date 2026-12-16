@@ -7,8 +7,8 @@ de Mac. Só foi trocada a parte que dependia do macOS.
 ## Melhorias em relação ao app original
 
 - **Colunas à mão (duetos, solo + coro)**: clique com o botão direito numa caixa (no iPad, segure o
-  dedo nela) e escolha "▥ Pôr em colunas a partir daqui…". Na janela, toque em 1, 2 ou 3 para
-  escolher a coluna de cada caixa e em "fim aqui" na última caixa do trecho. Dá para escolher 2 ou 3
+  dedo nela) e escolha "▥ Pôr em colunas a partir daqui…". Na janela, toque em 1, 2, 3 ou 4 para
+  escolher a coluna de cada caixa e em "fim aqui" na última caixa do trecho. Dá para escolher de 2 a 4
   colunas e dar um título a cada uma. Se houver várias caixas selecionadas, a janela já abre com elas.
   Num trecho que já está em colunas, o menu mostra "▥ Editar colunas…" e "Desfazer colunas".
   Ctrl+Z desfaz. O código fica em `columns.js`.

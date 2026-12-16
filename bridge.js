@@ -258,12 +258,13 @@ const hideCss = document.createElement('style');
 hideCss.textContent = `
 button.opacity-0.group-hover\\:opacity-100, button.opacity-0.group-hover\\/cell\\:opacity-100 { opacity: .35; }
 button.opacity-0.group-hover\\:opacity-100:hover, button.opacity-0.group-hover\\/cell\\:opacity-100:hover { opacity: 1; }
-.tsb-menu{position:fixed;z-index:2147483000;background:#fff;border:1px solid #d4d4d4;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;font:13px -apple-system,system-ui,sans-serif;min-width:200px}
+.tsb-menu{position:fixed;-webkit-user-select:none;user-select:none;z-index:2147483000;background:#fff;border:1px solid #d4d4d4;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;font:13px -apple-system,system-ui,sans-serif;min-width:200px}
 .tsb-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:5px;cursor:pointer;color:#171717;font:inherit}
 .tsb-menu button:hover{background:#f5f5f5}
 .tsb-menu button.tsb-red{color:#b91c1c}
 .tsb-menu .tsb-hint{padding:4px 10px 6px;color:#737373;font-size:11px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;
+hideCss.textContent += 'article [data-block],article [data-line-of]{-webkit-touch-callout:none}';
 document.head.appendChild(hideCss);
 
 function findBlock(doc, id) {
@@ -283,6 +284,25 @@ const closeMenu = () => { menuEl?.remove(); menuEl = null; };
 document.addEventListener('mousedown', (e) => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); }, true);
 window.addEventListener('scroll', closeMenu, true);
+
+// iPad: segurar o dedo numa caixa abre o mesmo menu (o Safari não manda clique direito pelo toque).
+let lp = null, lpFired = false;
+document.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1 || window.__TS_Z?.getState().showMode) return;
+  const t = e.target instanceof Element ? e.target : null;
+  if (!t || !t.closest('article') || !t.closest('[data-block],[data-line-of]') || t.closest('input,textarea,[contenteditable="true"],button')) return;
+  const { clientX, clientY } = e.touches[0];
+  clearTimeout(lp?.timer);
+  lp = { x: clientX, y: clientY, timer: setTimeout(() => {
+    lp = null; lpFired = true;
+    window.getSelection()?.removeAllRanges();
+    t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY }));
+  }, 600) };
+}, { passive: true, capture: true });
+const lpCancel = (e) => { if (!lp) return; const p = e.touches?.[0]; if (e.type !== 'touchmove' || !p || Math.hypot(p.clientX - lp.x, p.clientY - lp.y) > 10) { clearTimeout(lp.timer); lp = null; } };
+for (const ev of ['touchmove', 'touchend', 'touchcancel']) document.addEventListener(ev, lpCancel, { passive: true, capture: true });
+// depois do toque longo, o soltar do dedo não pode virar clique (fecharia o menu)
+document.addEventListener('touchend', (e) => { if (lpFired) { lpFired = false; e.preventDefault(); } }, { passive: false, capture: true });
 
 document.addEventListener('contextmenu', (e) => {
   const store = window.__TS_Z;
@@ -319,7 +339,19 @@ document.addEventListener('contextmenu', (e) => {
   }
   if (hidden) add(T('👁 Mostrar no roteiro', '👁 Show in the script'), () => store.getState().showBlock(id));
   else add(T('Ocultar esta caixa', 'Hide this box'), () => store.getState().deleteBlock(id), 'tsb-red');
-  add(T('Selecionar (para ocultar várias)', 'Select (to hide several)'), () => store.getState().toggleSelected?.(id));
+  add(T('Selecionar (para várias caixas)', 'Select (for several boxes)'), () => store.getState().toggleSelected?.(id));
+  // Colunas simultâneas (columns.js)
+  const col = window.__TSCOL;
+  if (col) {
+    const sep = document.createElement('div'); sep.style.cssText = 'border-top:1px solid #e5e5e5;margin:4px 0'; menuEl.appendChild(sep);
+    if (col.groupOf(id)) {
+      add(T('▥ Editar colunas…', '▥ Edit columns…'), () => col.openColumns(id));
+      add(T('Desfazer colunas', 'Remove columns'), () => col.undoColumns(id), 'tsb-red');
+    } else {
+      add(many ? T(`▥ Pôr as ${many.length} caixas em colunas…`, `▥ Put the ${many.length} boxes in columns…`) : T('▥ Pôr em colunas a partir daqui…', '▥ Put in columns from here…'),
+        () => col.openColumns(id, many || []));
+    }
+  }
   const foot = document.createElement('div'); foot.className = 'tsb-hint';
   foot.textContent = T('Ctrl+Z desfaz · ocultos ficam em “Mostrar o que foi ocultado”', 'Ctrl+Z undoes');
   menuEl.appendChild(foot);

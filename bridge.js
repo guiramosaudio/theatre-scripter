@@ -226,8 +226,30 @@ window.__TAURI_INTERNALS__ = {
 };
 window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
 
+// Conserta projetos com nome de personagem vazio (o app recusa abrir: "characters.N.name ... >=1 characters").
+function fixProjectText(text) {
+  let j; try { j = JSON.parse(text); } catch { return text; }
+  const d = j?.document; if (!d) return text;
+  const fixed = [];
+  let n = 0;
+  for (const c of d.characters ?? []) {
+    if (typeof c.name !== 'string' || !c.name.trim()) {
+      n++; c.name = n === 1 ? 'SEM NOME' : `SEM NOME ${n}`; fixed.push(c.name);
+    }
+    if (Array.isArray(c.aliases)) c.aliases = c.aliases.filter((a) => typeof a === 'string' && a.trim());
+  }
+  if (Array.isArray(d.castList)) d.castList = d.castList.filter((c) => typeof c?.name === 'string' && c.name.trim());
+  if (!fixed.length) return text;
+  setTimeout(() => window.__TS.message(
+    `Havia ${fixed.length === 1 ? 'um personagem sem nome' : `${fixed.length} personagens sem nome`} no projeto. `
+    + `${fixed.length === 1 ? 'Ele foi chamado' : 'Eles foram chamados'} de "${fixed.join('", "')}". `
+    + 'Confira em Personagens, dê um nome ou apague, e salve.'), 800);
+  return JSON.stringify(j);
+}
+
 window.__TS = {
   pickPdf,
+  fixProjectText,
   async saveText(text, name) {
     const fname = /\.(tscript|sfxproj)$/i.test(name || '') ? name : `${name || 'Projeto'}.tscript`;
     return saveFile(fname, text, 'application/json');
